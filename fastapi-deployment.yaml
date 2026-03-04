@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fastapi
+spec:
+  replicas: 2                  # две копии для масштабирования
+  strategy: # <-- здесь, **не внутри template**
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: fastapi
+  template:
+    metadata:
+      labels:
+        app: fastapi
+    spec:
+      initContainers:
+        - name: alembic-migrate
+          image: local-fastapi-api:latest
+          imagePullPolicy: Never
+          command: [ "alembic", "upgrade", "head" ]
+          env:
+            - name: DATABASE_URL
+              value: "postgresql://fastapi:my_password@postgres.default.svc.cluster.local:5432/fastapi"
+      containers:
+      - name: fastapi
+        image: local-fastapi-api:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8000
+        command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+        env:
+        - name: DATABASE_URL
+          value: "postgresql+asyncpg://fastapi:my_password@postgres.default.svc.cluster.local:5432/fastapi"

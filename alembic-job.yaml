@@ -1,0 +1,16 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: alembic-migrate
+spec:
+  template:
+    spec:
+      containers:
+      - name: alembic
+        image: local-fastapi-api:latest   # твой уже собранный образ
+        imagePullPolicy: Never
+        command: ["alembic", "upgrade", "head"]
+        env:
+        - name: DATABASE_URL
+          value: "postgresql+asyncpg://fastapi:my_password@postgres.default.svc.cluster.local:5432/fastapi"
+      restartPolicy: OnFailure
